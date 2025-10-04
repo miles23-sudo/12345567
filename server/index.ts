@@ -6,6 +6,13 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+
+// Trust proxy for platforms like Render, Railway, etc.
+// This is required for secure cookies to work behind a proxy
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -24,8 +31,9 @@ app.use(session({
     secure: process.env.NODE_ENV === 'production', // HTTPS only in production
     httpOnly: true, // Prevent XSS attacks
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'strict' // CSRF protection
-  }
+    sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'strict' // Use 'lax' in production for proxy compatibility
+  },
+  proxy: process.env.NODE_ENV === 'production' // Trust proxy for session cookies
 }));
 
 app.use((req, res, next) => {
